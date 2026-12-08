@@ -154,8 +154,11 @@ struct CapturePointMarker: View {
                 let c = CGPoint(x: 30, y: 30)
                 p.move(to: c)
                 for k in 0...12 {
-                    let t = (heading - 30 + 60 * Double(k) / 12) * .pi / 180
-                    p.addLine(to: CGPoint(x: c.x + 28 * CGFloat(cos(t)), y: c.y + 28 * CGFloat(sin(t))))
+                    let degrees: Double = heading - 30 + 60 * Double(k) / 12
+                    let t: Double = degrees * Double.pi / 180
+                    let px: CGFloat = c.x + 28 * CGFloat(cos(t))
+                    let py: CGFloat = c.y + 28 * CGFloat(sin(t))
+                    p.addLine(to: CGPoint(x: px, y: py))
                 }
                 p.closeSubpath()
             }
