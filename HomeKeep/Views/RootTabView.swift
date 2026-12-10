@@ -1,7 +1,18 @@
 import SwiftUI
+import SwiftData
 
 struct RootTabView: View {
+    @Query private var homes: [Home]
+
     var body: some View {
+        if homes.isEmpty {
+            WelcomeView()
+        } else {
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView {
             Tab("Home", systemImage: "house.fill") {
                 NavigationStack { HomeView().withHomeDestinations() }

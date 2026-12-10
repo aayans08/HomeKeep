@@ -88,7 +88,7 @@ struct RoomDetailView: View {
             tourStart = room
         } label: {
             ZStack {
-                StoredPhoto(id: "thumb-\(room.uuid)", load: { ImageStore.shared.thumbnail(for: room) }, placeholderSymbol: "cube")
+                StoredPhoto(id: room.thumbnailID, load: { ImageStore.shared.thumbnail(for: room) }, placeholderSymbol: "cube")
                     .frame(height: 230)
                 Color.black.opacity(0.25)
                 VStack(spacing: 8) {

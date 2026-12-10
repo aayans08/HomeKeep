@@ -23,6 +23,9 @@ final class Home {
     }
 
     var sortedRooms: [Room] { rooms.sorted { $0.sortIndex < $1.sortIndex } }
+
+    /// The sample house that ships with the app (it uses the bundled cover photo).
+    var isDemo: Bool { bundledCoverName == "demo_cover" }
 }
 
 // MARK: - Room

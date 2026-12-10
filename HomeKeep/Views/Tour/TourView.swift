@@ -19,7 +19,8 @@ struct TourView: View {
     @State private var didFocus = false
 
     init(rooms: [Room], start: Room, focus: Spot? = nil) {
-        self.rooms = rooms
+        // Only rooms with a 360° view can be stepped into.
+        self.rooms = rooms.filter { $0.primaryPoint != nil || $0.uuid == start.uuid }
         self.focus = focus
         _room = State(initialValue: start)
     }
@@ -140,7 +141,7 @@ struct TourView: View {
                 ForEach(rooms) { r in
                     Button { room = r } label: {
                         VStack(spacing: 5) {
-                            StoredPhoto(id: "thumb-\(r.uuid)", load: { ImageStore.shared.thumbnail(for: r) })
+                            StoredPhoto(id: r.thumbnailID, load: { ImageStore.shared.thumbnail(for: r) })
                                 .frame(width: 68, height: 46)
                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)

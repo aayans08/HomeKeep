@@ -46,6 +46,18 @@ final class ImageStore {
         return image
     }
 
+    /// Re-encodes a photo (HEIC, PNG or JPEG) as a JPEG no larger than `maxPixel`, for storing.
+    static func jpeg(from data: Data, maxPixel: Int = 2400, quality: CGFloat = 0.85) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg).jpegData(compressionQuality: quality)
+    }
+
     // MARK: - Convenience
 
     static func source(for point: CapturePoint) -> Source {

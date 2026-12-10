@@ -7,32 +7,18 @@ import SwiftData
 /// buildings, so the "house" is stitched together. Brands, model numbers and dates are
 /// sample data.
 enum DemoHouse {
-    @MainActor
-    static func seedIfEmpty(_ context: ModelContext) {
-        let count = (try? context.fetchCount(FetchDescriptor<Home>())) ?? 0
-        guard count == 0 else { return }
-        seed(context)
-    }
-
+    /// Erases everything in the app and loads the demo house.
     @MainActor
     static func reset(_ context: ModelContext) {
-        try? context.delete(model: Document.self)
-        try? context.delete(model: UpkeepTask.self)
-        try? context.delete(model: LogEntry.self)
-        try? context.delete(model: Item.self)
-        try? context.delete(model: Spot.self)
-        try? context.delete(model: Doorway.self)
-        try? context.delete(model: CapturePoint.self)
-        try? context.delete(model: Room.self)
-        try? context.delete(model: Home.self)
-        try? context.save()
+        HomeStore.clearAll(context)
         seed(context)
     }
 
     // MARK: - Seed
 
+    /// Adds the demo house. Call on an empty database (see `reset`).
     @MainActor
-    private static func seed(_ context: ModelContext) {
+    static func seed(_ context: ModelContext) {
         let now = Date.now
         let home = Home(name: "14 Maple Court", details: "4 bd · 2.5 ba · 2,340 sq ft · Built 1998",
                         bundledCoverName: "demo_cover")

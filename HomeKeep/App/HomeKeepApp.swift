@@ -15,7 +15,6 @@ struct HomeKeepApp: App {
         } catch {
             fatalError("Could not open the HomeKeep database: \(error)")
         }
-        DemoHouse.seedIfEmpty(container.mainContext)
     }
 
     var body: some Scene {

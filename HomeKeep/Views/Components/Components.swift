@@ -103,6 +103,12 @@ extension Spot {
     }
 }
 
+extension Room {
+    /// Changes whenever the room's 360° photo is replaced (each capture is a new point), so
+    /// thumbnails reload.
+    var thumbnailID: String { "thumb-\(uuid)-\(primaryPoint?.uuid.uuidString ?? "none")" }
+}
+
 extension String {
     var lowercasedFirst: String {
         guard let first else { return self }

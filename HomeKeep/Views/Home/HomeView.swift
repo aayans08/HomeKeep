@@ -5,6 +5,7 @@ struct HomeView: View {
     @Query(sort: \Home.createdAt) private var homes: [Home]
     @Query private var tasks: [UpkeepTask]
     @State private var tourStart: Room? = nil
+    @State private var addingRoom = false
 
     private var home: Home? { homes.first }
 
@@ -49,11 +50,13 @@ struct HomeView: View {
 
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
+                        HStack(alignment: .top, spacing: 12) {
                             ForEach(home.sortedRooms) { room in
                                 NavigationLink(value: room) { RoomCard(room: room) }
                                     .buttonStyle(.plain)
                             }
+                            Button { addingRoom = true } label: { AddRoomCard() }
+                                .buttonStyle(.plain)
                         }
                         .padding(.horizontal, 20)
                     }
@@ -72,24 +75,32 @@ struct HomeView: View {
         .fullScreenCover(item: $tourStart) { start in
             TourView(rooms: home?.sortedRooms ?? [start], start: start)
         }
+        .sheet(isPresented: $addingRoom) {
+            if let home { RoomNameSheet(mode: .add(home)) }
+        }
     }
 
     private func heroCard(_ home: Home) -> some View {
-        Button {
-            tourStart = home.sortedRooms.first(where: { $0.primaryPoint != nil })
+        let firstTourRoom = home.sortedRooms.first(where: { $0.primaryPoint != nil })
+        let roomCount = home.rooms.count
+        let subtitle = ["\(roomCount) room\(roomCount == 1 ? "" : "s")", firstTourRoom == nil ? nil : "360°",
+                        home.details.isEmpty ? nil : home.details].compactMap { $0 }.joined(separator: " · ")
+        return Button {
+            if let firstTourRoom { tourStart = firstTourRoom } else { addingRoom = true }
         } label: {
             ZStack(alignment: .bottomLeading) {
-                StoredPhoto(id: "cover-\(home.uuid)", load: { ImageStore.shared.cover(for: home) }, placeholderSymbol: "house")
+                StoredPhoto(id: "cover-\(home.uuid)-\(home.coverPhoto?.count ?? 0)", load: { ImageStore.shared.cover(for: home) }, placeholderSymbol: "house")
                     .frame(height: 200)
                 LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Walk Through Your Home").font(.title3.bold())
-                        Text("\(home.rooms.count) rooms · 360° · \(home.details)")
+                        Text(firstTourRoom == nil ? "Build Your Home's Record" : "Walk Through Your Home")
+                            .font(.title3.bold())
+                        Text(firstTourRoom == nil ? "Add rooms, then capture each one in 360°" : subtitle)
                             .font(.footnote).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                     }
                     Spacer()
-                    Label("Start", systemImage: "play.fill")
+                    Label(firstTourRoom == nil ? "Add Room" : "Start", systemImage: firstTourRoom == nil ? "plus" : "play.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 14).frame(height: 34)
@@ -102,7 +113,7 @@ struct HomeView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Start the walk-through tour")
+        .accessibilityLabel(firstTourRoom == nil ? "Add a room" : "Start the walk-through tour")
     }
 
     private func markDone(_ task: UpkeepTask) {
@@ -115,7 +126,7 @@ struct RoomCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            StoredPhoto(id: "thumb-\(room.uuid)", load: { ImageStore.shared.thumbnail(for: room) }, placeholderSymbol: "cube")
+            StoredPhoto(id: room.thumbnailID, load: { ImageStore.shared.thumbnail(for: room) }, placeholderSymbol: "cube")
                 .frame(width: 136, height: 94)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             HStack(spacing: 4) {
@@ -125,6 +136,22 @@ struct RoomCard: View {
             .frame(width: 136, alignment: .leading)
         }
         .padding(.vertical, 4)
+    }
+}
+
+struct AddRoomCard: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.accentColor.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                .frame(width: 136, height: 94)
+                .overlay {
+                    Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(.tint)
+                }
+            Text("Add Room").font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }
 
