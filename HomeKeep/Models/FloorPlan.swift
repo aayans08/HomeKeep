@@ -17,7 +17,8 @@ struct FloorPlan: Codable, Hashable {
     enum Wall: String, Codable { case top, bottom, left, right }
 
     struct Opening: Codable, Hashable {
-        enum Kind: String, Codable { case door, window, slider }
+        /// `opening` is a doorless gap in the wall (an archway or pass-through).
+        enum Kind: String, Codable { case door, window, slider, opening }
         var kind: Kind
         var wall: Wall
         /// Distance along the wall from its top/left end.

@@ -274,6 +274,8 @@ enum FloorPlanDrawing {
             }
             ctx.stroke(arc, with: .color(Color(red: 0.78, green: 0.78, blue: 0.80)),
                        style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+        case .opening:
+            break // A doorless gap: the break in the wall already shows it.
         }
     }
 
