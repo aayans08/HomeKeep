@@ -3,7 +3,7 @@ import Foundation
 /// A simple, top-down drawing of one room.
 ///
 /// Units are arbitrary: the floor plan view scales the drawing to fit. The demo house uses
-/// design units; RoomPlan scans (next milestone) will fill this in meters.
+/// design units; RoomPlan scans are stored in centimetres (see `FloorPlanBuilder`).
 struct FloorPlan: Codable, Hashable {
     var width: Double
     var depth: Double

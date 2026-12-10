@@ -3,7 +3,7 @@
 //
 // Build and run from the repo root:
 //   swiftc -O HomeKeep/Services/Capture/CapturePattern.swift HomeKeep/Services/Capture/PanoramaStitcher.swift \
-//     Tools/StitchCheck/main.swift -o /tmp/stitchcheck
+//     HomeKeep/Services/Capture/RoomDepth.swift Tools/StitchCheck/main.swift -o /tmp/stitchcheck
 //   /tmp/stitchcheck HomeKeep/DemoHome/demo_pano_kitchen.jpg <output folder>
 
 import Foundation
