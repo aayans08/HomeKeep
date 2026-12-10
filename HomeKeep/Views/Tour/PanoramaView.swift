@@ -39,12 +39,27 @@ final class PanoramaCamera: ObservableObject {
         guard x > -margin, x < w + margin, y > -margin, y < h + margin else { return nil }
         return CGPoint(x: x, y: y)
     }
+
+    /// The direction under a point on screen: the inverse of `project`.
+    func direction(at point: CGPoint, in size: CGSize) -> (yaw: Double, pitch: Double) {
+        let w = Double(size.width), h = Double(size.height)
+        let forward = Self.direction(yaw: yaw, pitch: pitch)
+        let right = simd_normalize(simd_cross(forward, SIMD3<Double>(0, 1, 0)))
+        let up = simd_cross(right, forward)
+        let focal = (h / 2) / tan(fov * .pi / 360)
+        let d = simd_normalize(forward * focal + right * (Double(point.x) - w / 2) + up * (h / 2 - Double(point.y)))
+        var yaw = atan2(d.z, d.x) * 180 / .pi
+        if yaw < 0 { yaw += 360 }
+        return (yaw, asin(max(-1, min(1, d.y))) * 180 / .pi)
+    }
 }
 
 /// A SceneKit sphere textured with an equirectangular panorama, viewed from the inside.
 struct PanoramaView: UIViewRepresentable {
     let image: UIImage?
     @ObservedObject var camera: PanoramaCamera
+    /// Called with the tap location and the view's size (for placing pins).
+    var onTap: ((CGPoint, CGSize) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(camera: camera) }
 
@@ -83,18 +98,21 @@ struct PanoramaView: UIViewRepresentable {
         coordinator.material = material
         view.addGestureRecognizer(UIPanGestureRecognizer(target: coordinator, action: #selector(Coordinator.handlePan(_:))))
         view.addGestureRecognizer(UIPinchGestureRecognizer(target: coordinator, action: #selector(Coordinator.handlePinch(_:))))
+        view.addGestureRecognizer(UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.handleTap(_:))))
         return view
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
         let coordinator = context.coordinator
         coordinator.camera = camera
+        coordinator.onTap = onTap
         coordinator.setImage(image)
         coordinator.applyCamera()
     }
 
     final class Coordinator: NSObject {
         var camera: PanoramaCamera
+        var onTap: ((CGPoint, CGSize) -> Void)?
         weak var cameraNode: SCNNode?
         weak var material: SCNMaterial?
         private var currentImage: UIImage?
@@ -127,6 +145,11 @@ struct PanoramaView: UIViewRepresentable {
             let degreesPerPoint = camera.fov / Double(max(view.bounds.height, 1))
             camera.look(yaw: camera.yaw - Double(t.x) * degreesPerPoint,
                         pitch: camera.pitch + Double(t.y) * degreesPerPoint)
+        }
+
+        @objc func handleTap(_ gesture: UITapGestureRecognizer) {
+            guard let view = gesture.view else { return }
+            onTap?(gesture.location(in: view), view.bounds.size)
         }
 
         @objc func handlePinch(_ gesture: UIPinchGestureRecognizer) {

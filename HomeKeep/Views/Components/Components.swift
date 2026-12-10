@@ -103,6 +103,15 @@ extension Spot {
     }
 }
 
+extension Spot {
+    /// Changes whenever the spot's picture would: a new item or photo, a moved pin, or a new 360° view.
+    var photoID: String {
+        let item = currentItem
+        let pano = panoYaw.map { "\(Int($0))-\(Int(panoPitch ?? 0))-\(room?.primaryPoint?.uuid.uuidString ?? "")" } ?? "none"
+        return "\(uuid)-\(item?.uuid.uuidString ?? "")-\(item?.photo?.count ?? 0)-\(pano)"
+    }
+}
+
 extension Room {
     /// Changes whenever the room's 360° photo is replaced (each capture is a new point), so
     /// thumbnails reload.
@@ -148,7 +157,7 @@ struct SpotThumbnail: View {
     var body: some View {
         Group {
             if spot.panoYaw != nil || spot.currentItem?.photo != nil || spot.currentItem?.bundledPhotoName != nil {
-                StoredPhoto(id: "spot-\(spot.uuid)-\(spot.currentItem?.uuid.uuidString ?? "")",
+                StoredPhoto(id: "spot-\(spot.photoID)",
                             load: { ImageStore.shared.photo(for: spot, maxPixel: 300) },
                             placeholderSymbol: spot.symbol)
             } else {

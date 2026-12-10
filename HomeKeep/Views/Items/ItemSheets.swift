@@ -450,6 +450,8 @@ struct AddItemSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     let room: Room
+    /// Called with the new item's spot, so the room can offer to place it.
+    var onAdded: ((Spot) -> Void)? = nil
 
     static let icons: [(String, SpotTint)] = [
         ("refrigerator.fill", .orange), ("oven.fill", .red), ("dishwasher.fill", .blue), ("washer.fill", .cyan),
@@ -523,9 +525,8 @@ struct AddItemSheet: View {
 
     private func save() {
         let (symbol, tint) = Self.icons[iconIndex]
-        let plan = room.floorPlan
-        let spot = Spot(name: name, symbol: symbol, tint: tint, sortIndex: room.spots.count,
-                        planX: plan.map { $0.width / 2 }, planY: plan.map { $0.depth / 2 })
+        // New items start unplaced; the room walks you through tapping where they are.
+        let spot = Spot(name: name, symbol: symbol, tint: tint, sortIndex: room.spots.count)
         context.insert(spot)
         spot.room = room
 
@@ -552,6 +553,7 @@ struct AddItemSheet: View {
                 newTasks.forEach { ReminderScheduler.shared.schedule($0) }
             }
         }
+        onAdded?(spot)
         dismiss()
     }
 }

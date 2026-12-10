@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 /// history of the spot, and its documents.
 struct ItemDetailView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     let spot: Spot
 
     @State private var sheet: SheetKind? = nil
@@ -15,6 +16,9 @@ struct ItemDetailView: View {
     @State private var previewURL: URL? = nil
     @State private var missingFileAlert = false
     @State private var lastDone: (task: UpkeepTask, previous: Date?)? = nil
+    @State private var placingInPanorama = false
+    @State private var placingOnPlan = false
+    @State private var confirmDelete = false
 
     private enum SheetKind: String, Identifiable {
         case replace, log, addTask, edit
@@ -112,6 +116,36 @@ struct ItemDetailView: View {
         .listSectionSpacing(14)
         .navigationTitle(spot.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    if spot.room?.primaryPoint != nil {
+                        Button { placingInPanorama = true } label: {
+                            Label(spot.panoYaw == nil ? "Place in 360° View" : "Move in 360° View", systemImage: "cube")
+                        }
+                    }
+                    if spot.room?.floorPlan != nil {
+                        Button { placingOnPlan = true } label: {
+                            Label(spot.planX == nil ? "Place on Floor Plan" : "Move on Floor Plan", systemImage: "square.split.bottomrightquarter")
+                        }
+                    }
+                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Item", systemImage: "trash") }
+                } label: {
+                    Label("Item Options", systemImage: "ellipsis.circle")
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $placingInPanorama) {
+            if let room = spot.room { PlaceInPanoramaView(room: room, spots: [spot]) }
+        }
+        .sheet(isPresented: $placingOnPlan) {
+            if let room = spot.room { PlaceOnPlanView(room: room, spots: [spot]) }
+        }
+        .confirmationDialog("Delete \(spot.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete Item", role: .destructive) { deleteSpot() }
+        } message: {
+            Text("Its reminders, history and documents will be deleted too.")
+        }
         .sheet(item: $sheet) { kind in
             switch kind {
             case .replace: ReplaceItemSheet(spot: spot)
@@ -140,7 +174,7 @@ struct ItemDetailView: View {
         Section {
             VStack(alignment: .leading, spacing: 12) {
                 if spot.panoYaw != nil || item?.photo != nil || item?.bundledPhotoName != nil {
-                    StoredPhoto(id: "hero-\(spot.uuid)-\(item?.uuid.uuidString ?? "")",
+                    StoredPhoto(id: "hero-\(spot.photoID)",
                                 load: { ImageStore.shared.photo(for: spot) },
                                 placeholderSymbol: spot.symbol)
                         .frame(height: 230)
@@ -172,8 +206,12 @@ struct ItemDetailView: View {
                         }
                     }
                 }
-                ActionButton(title: "View in Tour", symbol: "cube") { tourStart = spot.room }
-                    .disabled(spot.panoYaw == nil || spot.room?.primaryPoint == nil)
+                if spot.panoYaw == nil && spot.room?.primaryPoint != nil {
+                    ActionButton(title: "Place in 360°", symbol: "hand.tap") { placingInPanorama = true }
+                } else {
+                    ActionButton(title: "View in Tour", symbol: "cube") { tourStart = spot.room }
+                        .disabled(spot.panoYaw == nil || spot.room?.primaryPoint == nil)
+                }
                 ActionButton(title: item == nil ? "Add" : "Replace", symbol: "arrow.triangle.2.circlepath") { sheet = .replace }
                 ActionButton(title: "Log Work", symbol: "plus") { sheet = .log }
             }
@@ -196,6 +234,17 @@ struct ItemDetailView: View {
         if !entry.detail.isEmpty { parts.append(entry.detail) }
         if let cost = entry.cost { parts.append(cost.formatted(.currency(code: Locale.current.currency?.identifier ?? "USD"))) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func deleteSpot() {
+        let spot = spot
+        let context = context
+        dismiss()
+        // Delete once this screen is gone, so it never draws a deleted item.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            HomeStore.deleteSpot(spot, in: context)
+        }
     }
 
     private func markDone(_ task: UpkeepTask) {

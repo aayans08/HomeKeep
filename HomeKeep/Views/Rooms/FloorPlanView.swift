@@ -17,6 +17,12 @@ struct PlanLayout {
         CGPoint(x: origin.x + CGFloat(x) * scale, y: origin.y + CGFloat(y) * scale)
     }
 
+    /// The plan position under a point in the view, kept inside the room: the inverse of `point`.
+    func planPoint(from p: CGPoint) -> (Double, Double) {
+        let x = Double((p.x - origin.x) / scale), y = Double((p.y - origin.y) / scale)
+        return (min(max(x, 0), plan.width), min(max(y, 0), plan.depth))
+    }
+
     func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
         CGRect(origin: point(x, y), size: CGSize(width: CGFloat(w) * scale, height: CGFloat(h) * scale))
     }
@@ -52,6 +58,8 @@ struct PlanLayout {
 struct FloorPlanView: View {
     let room: Room
     var interactive = true
+    /// When set, tapping the plan reports the plan position (for placing an item).
+    var onTap: ((Double, Double) -> Void)? = nil
 
     var body: some View {
         if let plan = room.floorPlan {
@@ -65,7 +73,9 @@ struct FloorPlanView: View {
                                 FloorPlanDrawing.draw(plan, layout: layout, points: room.sortedPoints, in: context)
                             }
                             ForEach(room.sortedPoints) { point in
-                                CapturePointMarker(heading: point.planHeading)
+                                // Your own captures aren't linked to the scan's direction, so they
+                                // show where you stood without a viewing cone.
+                                CapturePointMarker(heading: point.planHeading, showsHeading: point.bundledPanoramaName != nil)
                                     .position(layout.point(point.planX, point.planY))
                             }
                             ForEach(room.sortedSpots.filter { $0.planX != nil && $0.planY != nil }) { spot in
@@ -79,6 +89,12 @@ struct FloorPlanView: View {
                                 .position(layout.point(spot.planX ?? 0, spot.planY ?? 0))
                             }
                         }
+                        .contentShape(Rectangle())
+                        // Only active while placing, so it never competes with the pins' links.
+                        .gesture(SpatialTapGesture().onEnded { tap in
+                            let (x, y) = layout.planPoint(from: tap.location)
+                            onTap?(x, y)
+                        }, including: onTap == nil ? .subviews : .all)
                     }
                 }
                 .accessibilityElement(children: .contain)
@@ -94,10 +110,11 @@ struct FloorPlanView: View {
 struct FloorPlanCard: View {
     let room: Room
     var interactive = true
+    var onTap: ((Double, Double) -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
-            FloorPlanView(room: room, interactive: interactive)
+            FloorPlanView(room: room, interactive: interactive, onTap: onTap)
                 .padding(.vertical, 6)
             Divider()
             HStack(spacing: 16) {
@@ -147,6 +164,7 @@ struct PlanPin: View {
 
 struct CapturePointMarker: View {
     let heading: Double
+    var showsHeading = true
 
     var body: some View {
         ZStack {
@@ -162,7 +180,7 @@ struct CapturePointMarker: View {
                 }
                 p.closeSubpath()
             }
-            .fill(Color.blue.opacity(0.2))
+            .fill(Color.blue.opacity(showsHeading ? 0.2 : 0))
             Circle().fill(Color.blue).frame(width: 15, height: 15)
                 .overlay(Circle().strokeBorder(.white, lineWidth: 3))
                 .shadow(color: .black.opacity(0.28), radius: 2, y: 1)
